@@ -245,8 +245,8 @@
   // ---------- Carga ----------
   ponerBase('claro');
   Promise.all([
-    fetch('data/plantaciones.json').then(r => r.json()),
-    fetch('data/departamentos.json').then(r => r.json()).catch(() => null)
+    fetch('plantaciones.json').then(r => r.json()),
+    fetch('departamentos.json').then(r => r.json()).catch(() => null)
   ]).then(([pl, dg]) => {
     datos = pl.registros.map(a => Object.fromEntries(pl.campos.map((c, i) => [c, a[i]])));
     deptosGeo = dg;
