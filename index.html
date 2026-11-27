@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa histórico de plantaciones ATP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/MarkerCluster.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <img src="logo.png" alt="A Todo Pulmón Paraguay Respira" class="logo">
+    <div>
+      <h1>Mapa histórico de plantaciones</h1>
+      <p class="sub" id="periodo">A Todo Pulmón Paraguay Respira · 2009–2026</p>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b id="kArboles">–</b><span>árboles</span></div>
+    <div class="kpi"><b id="kHa">–</b><span>hectáreas</span></div>
+    <div class="kpi"><b id="kSitios">–</b><span>registros</span></div>
+    <div class="kpi hide-s"><b id="kDeptos">–</b><span>departamentos</span></div>
+  </div>
+  <button id="btnPanel" class="btn-panel" aria-expanded="false" aria-controls="panel">Filtros</button>
+</header>
+
+<main class="layout">
+  <aside id="panel" class="panel">
+    <section>
+      <h2>Tipo de plantación</h2>
+      <div id="cats" class="cats"></div>
+    </section>
+
+    <section class="grid2">
+      <label>Desde<select id="fDesde"></select></label>
+      <label>Hasta<select id="fHasta"></select></label>
+    </section>
+    <button id="btnPlay" class="btn-play" type="button"><span aria-hidden="true">▶</span> Ver la historia año por año</button>
+
+    <section>
+      <div class="chart-head">
+        <h2>Árboles por año</h2>
+        <div class="seg" role="group" aria-label="Escala">
+          <button type="button" data-esc="log" class="on">Log</button><button type="button" data-esc="lin">Lineal</button>
+        </div>
+      </div>
+      <div id="chart" class="chart" aria-label="Árboles plantados por año"></div>
+      <p class="hint">Tocá una barra para ver solo ese año.</p>
+    </section>
+
+    <section>
+      <label>Proyecto o actividad<select id="fAct"><option value="">Todos</option></select></label>
+      <label>Departamento<select id="fDep"><option value="">Todos</option></select></label>
+      <label>Distrito<select id="fDist"><option value="">Todos</option></select></label>
+      <label>Ubicación
+        <select id="fPrec">
+          <option value="">Exacta y referencial</option>
+          <option value="1">Solo exacta</option>
+          <option value="0">Solo referencial</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="grid2">
+      <label>Vista
+        <select id="fVista">
+          <option value="puntos">Puntos</option>
+          <option value="deptos">Por departamento</option>
+        </select>
+      </label>
+      <label>Mapa base
+        <select id="fBase">
+          <option value="claro">Claro</option>
+          <option value="sat">Satélite</option>
+          <option value="osm">OpenStreetMap</option>
+          <option value="topo">Topográfico</option>
+          <option value="ninguno">Sin fondo</option>
+        </select>
+      </label>
+    </section>
+
+    <button id="btnLimpiar" class="btn-clear" type="button">Limpiar filtros</button>
+
+    <section class="legend">
+      <div class="lg-row"><span class="dot full"></span>Ubicación exacta</div>
+      <div class="lg-row"><span class="dot ring"></span>Ubicación referencial (aproximada)</div>
+      <div class="lg-row"><span class="dot big"></span>Tamaño según árboles plantados</div>
+    </section>
+
+    <p class="note">Fuente: Base de datos consolidada de plantaciones de ATP. Sin datos personales: no se publican nombres de beneficiarios y las ubicaciones exactas se redondean a unos 100 m. Algunas cifras de años anteriores son estimaciones a partir de totales anuales.</p>
+  </aside>
+
+  <div class="mapwrap">
+    <div id="map" aria-label="Mapa de plantaciones"></div>
+    <div id="estado" class="estado">Cargando plantaciones…</div>
+  </div>
+</main>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/leaflet.markercluster.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
