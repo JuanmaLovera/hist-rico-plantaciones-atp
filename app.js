@@ -109,7 +109,7 @@
     $('kArboles').textContent = fmt(arb);
     $('kHa').textContent = fmtHa(ha);
     $('kSitios').textContent = fmt(sel.length);
-    $('kDeptos').textContent = new Set(sel.map(r => r.departamento).filter(Boolean)).size;
+    $('kDeptos').textContent = new Set(sel.map(r => r.departamento).filter(d => d && !['Asunción', 'Minas Gerais', 'Río De Janeiro'].includes(d))).size;
     $('periodo').textContent = `A Todo Pulmón Paraguay Respira · ${f.desde === f.hasta ? f.desde : f.desde + '–' + f.hasta}`;
 
     const vista = $('fVista').value;
