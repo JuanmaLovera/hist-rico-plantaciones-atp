@@ -15,11 +15,11 @@ Mapa web de las plantaciones registradas por ATP entre 2009 y 2026, a partir de 
 
 ## Datos y privacidad
 
-`plantaciones.json` se genera con `actualizar_datos.py` a partir del CSV publicado de la planilla. El script **no incluye** nombres de beneficiarios, fuentes internas ni observaciones, y redondea las coordenadas exactas a 3 decimales (unos 100 m).
+El mapa lee la planilla publicada **directamente** cada vez que alguien lo abre, así que los cambios en la planilla aparecen solos (Google tarda unos 5 minutos en actualizar la versión publicada). Si la planilla no responde, usa `plantaciones.json` como respaldo.
 
-Se actualiza solo todos los días con GitHub Actions (`.github/workflows/actualizar-datos.yml`), o a mano desde la pestaña **Actions → Actualizar datos del mapa → Run workflow**. Para usar otra planilla publicada, cargá su enlace CSV como secreto `CSV_URL` del repositorio.
+La página no muestra nombres de beneficiarios, fuentes internas ni observaciones, y redondea las coordenadas exactas a 3 decimales (unos 100 m). Aun así, la hoja publicada completa se puede descargar desde Google: lo recomendable es publicar una pestaña sin datos personales y poner su enlace en `CSV_URL`, al final de `app.js`.
 
-Recomendado: publicar en la planilla solo una pestaña pública sin datos personales, en lugar de la hoja Consolidado completa.
+`plantaciones.json` (el respaldo) se regenera con `actualizar_datos.py`, a mano o con la GitHub Action de `.github/workflows/actualizar-datos.yml` si está en el repositorio.
 
 Límites departamentales: `departamentos.json`, simplificados del shapefile Departamentos_Paraguay.
 

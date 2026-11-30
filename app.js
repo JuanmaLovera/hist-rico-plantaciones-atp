@@ -262,12 +262,72 @@
   roChart.observe($('chart'));
 
   // ---------- Carga ----------
+  // Fuente principal: la planilla publicada (se actualiza sola al editar la planilla, con unos minutos de demora).
+  // Respaldo: plantaciones.json, por si Google no responde.
+  const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR7kHC-Y8mbAuePLyIFc9NOHtHwPrMnLp8zYtkru_wV8YUpQ2L7zTOhfT3Gv8TuDKJ8ipe6O3qqQSnC/pub?gid=555240624&single=true&output=csv';
+  const AREAS = { 'proyectos': 'proyectos', 'institucional': 'institucional', 'paraguay planta': 'planta',
+    'plantaciones corporativas': 'corporativas', 'plantaciones coorporativas': 'corporativas' };
+
+  function parseCSV(txt) {
+    const filas = []; let fila = [], campo = '', comillas = false;
+    for (let i = 0; i < txt.length; i++) {
+      const c = txt[i];
+      if (comillas) {
+        if (c === '"') { if (txt[i + 1] === '"') { campo += '"'; i++; } else comillas = false; }
+        else campo += c;
+      } else if (c === '"') comillas = true;
+      else if (c === ',') { fila.push(campo); campo = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && txt[i + 1] === '\n') i++;
+        fila.push(campo); filas.push(fila); fila = []; campo = '';
+      } else campo += c;
+    }
+    if (campo !== '' || fila.length) { fila.push(campo); filas.push(fila); }
+    return filas;
+  }
+  const limpio = v => String(v || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  const dec = v => { const s = String(v || '').trim().replace(/^[,;]+|[,;]+$/g, '').replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : null; };
+  const ent = v => { let s = String(v || '').trim().replace(/,/g, ''); if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); const n = parseFloat(s); return isFinite(n) ? Math.round(n) : 0; };
+
+  function desdePlanilla(txt) {
+    const filas = parseCSV(txt);
+    const cab = filas[0].map(h => h.trim());
+    const col = n => cab.indexOf(n);
+    const need = ['Actividad', 'Area', 'Ano_plan', 'Coord_X', 'Coord_Y', 'Arboles_plantados'];
+    if (need.some(n => col(n) < 0)) throw new Error('La planilla no tiene las columnas esperadas');
+    const g = (f, n) => f[col(n)] ?? '';
+    return filas.slice(1).filter(f => limpio(g(f, 'Actividad'))).map(f => {
+      let lon = dec(g(f, 'Coord_X')), lat = dec(g(f, 'Coord_Y'));
+      if (lon == null || lat == null || !(lon > -63 && lon < -40 && lat > -35 && lat < -15)) lon = lat = null;
+      const exacta = limpio(g(f, 'Precision_ubicacion')).toLowerCase().startsWith('exact') ? 1 : 0;
+      const nd = exacta ? 1e3 : 1e4, ha = dec(g(f, 'Superficie_ha'));
+      const anio = parseInt(g(f, 'Ano_plan'), 10);
+      return {
+        lat: lat == null ? null : Math.round(lat * nd) / nd, lon: lon == null ? null : Math.round(lon * nd) / nd,
+        actividad: limpio(g(f, 'Actividad')), categoria: AREAS[limpio(g(f, 'Area')).toLowerCase()] || 'proyectos',
+        anio: isFinite(anio) ? anio : null, departamento: limpio(g(f, 'Departamento')), distrito: limpio(g(f, 'Distrito')),
+        comunidad: limpio(g(f, 'Comunidad')), especies: limpio(g(f, 'Especies_plantadas')), sistema: limpio(g(f, 'Sist_forestal_impl')),
+        arboles: ent(g(f, 'Arboles_plantados')), ha: ha ? Math.round(ha * 100) / 100 : 0, exacta,
+        estimada: /calculada/i.test(g(f, 'Observaciones')) ? 1 : 0
+      };
+    });
+  }
+  function desdeJSON(pl) { return pl.registros.map(a => Object.fromEntries(pl.campos.map((c, i) => [c, a[i]]))); }
+
+  const cargarDatos = () => fetch(CSV_URL, { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(desdePlanilla)
+    .catch(err => {
+      console.warn('No se pudo leer la planilla publicada; se usa plantaciones.json', err);
+      return fetch('plantaciones.json', { cache: 'no-store' }).then(r => r.json()).then(desdeJSON);
+    });
+
   ponerBase('claro');
   Promise.all([
-    fetch('plantaciones.json').then(r => r.json()),
+    cargarDatos(),
     fetch('departamentos.json').then(r => r.json()).catch(() => null)
-  ]).then(([pl, dg]) => {
-    datos = pl.registros.map(a => Object.fromEntries(pl.campos.map((c, i) => [c, a[i]])));
+  ]).then(([regs, dg]) => {
+    datos = regs;
     deptosGeo = dg;
     if (dg) { capaDeptos.addData(dg); map.fitBounds(capaDeptos.getBounds(), { padding: [10, 10] }); }
     pintarDeptos();
