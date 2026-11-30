@@ -19,7 +19,7 @@
   // ---------- Mapa ----------
   const map = L.map('map', { preferCanvas: true, zoomControl: true, minZoom: 5, maxZoom: 19 }).setView([-23.4, -58.2], 6);
   const bases = {
-    claro: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: '© Esri' }),
+    claro: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }),
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes © Esri' }),
     osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
     topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' })
@@ -109,7 +109,7 @@
     $('kArboles').textContent = fmt(arb);
     $('kHa').textContent = fmtHa(ha);
     $('kSitios').textContent = fmt(sel.length);
-    $('kDeptos').textContent = new Set(sel.map(r => r.departamento).filter(d => d && !['Asunción', 'Minas Gerais', 'Río De Janeiro'].includes(d))).size;
+    $('kDeptos').textContent = new Set(sel.map(r => r.departamento).filter(Boolean)).size;
     $('periodo').textContent = `A Todo Pulmón Paraguay Respira · ${f.desde === f.hasta ? f.desde : f.desde + '–' + f.hasta}`;
 
     const vista = $('fVista').value;
@@ -245,8 +245,8 @@
   // ---------- Carga ----------
   ponerBase('claro');
   Promise.all([
-    fetch('plantaciones.json').then(r => r.json()),
-    fetch('departamentos.json').then(r => r.json()).catch(() => null)
+    fetch('data/plantaciones.json').then(r => r.json()),
+    fetch('data/departamentos.json').then(r => r.json()).catch(() => null)
   ]).then(([pl, dg]) => {
     datos = pl.registros.map(a => Object.fromEntries(pl.campos.map((c, i) => [c, a[i]])));
     deptosGeo = dg;
