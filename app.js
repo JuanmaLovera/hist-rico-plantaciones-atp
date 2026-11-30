@@ -1,10 +1,9 @@
 {
   const CATS = {
-    campana:  { nombre: 'Campaña A Todo Pulmón', color: '#2F5D34' },
-    coop:     { nombre: 'Proyectos de cooperación', color: '#7BAE37' },
-    planta:   { nombre: 'Paraguay Planta', color: '#D08C2E' },
-    indigena: { nombre: 'Comunidades indígenas', color: '#8B5E34' },
-    empresas: { nombre: 'Empresas e instituciones', color: '#3F8F8A' }
+    institucional: { nombre: 'Institucional (ATP)', color: '#2F5D34' },
+    proyectos:     { nombre: 'Proyectos', color: '#7BAE37' },
+    planta:        { nombre: 'Paraguay Planta', color: '#D08C2E' },
+    corporativas:  { nombre: 'Plantaciones corporativas', color: '#3F8F8A' }
   };
   const $ = id => document.getElementById(id);
   const fmt = n => Math.round(n).toLocaleString('es-PY');
@@ -19,7 +18,7 @@
   // ---------- Mapa ----------
   const map = L.map('map', { preferCanvas: true, zoomControl: true, minZoom: 5, maxZoom: 19 }).setView([-23.4, -58.2], 6);
   const bases = {
-    claro: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© OpenStreetMap © CARTO' }),
+    claro: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: '© Esri' }),
     sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imágenes © Esri' }),
     osm: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
     topo: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' })
@@ -103,13 +102,16 @@
   let ultimoFiltrado = [];
   function actualizar(encuadrar) {
     const f = filtros();
-    const sel = datos.filter(r => pasa(r, f));
+    const todos = datos.filter(r => pasa(r, f));
+    const sel = todos.filter(r => r.lat != null);
+    const sinUbi = todos.filter(r => r.lat == null);
     ultimoFiltrado = sel;
-    const arb = sel.reduce((a, r) => a + r.arboles, 0), ha = sel.reduce((a, r) => a + r.ha, 0);
+    const arb = todos.reduce((a, r) => a + r.arboles, 0), ha = todos.reduce((a, r) => a + r.ha, 0);
     $('kArboles').textContent = fmt(arb);
     $('kHa').textContent = fmtHa(ha);
-    $('kSitios').textContent = fmt(sel.length);
-    $('kDeptos').textContent = new Set(sel.map(r => r.departamento).filter(Boolean)).size;
+    $('kSitios').textContent = fmt(todos.length);
+    $('kDeptos').textContent = new Set(sel.map(r => r.departamento).filter(d => d && !['Asunción', 'Minas Gerais', 'Río De Janeiro', 'Varios'].includes(d))).size;
+    pintarSinUbi(sinUbi);
     $('periodo').textContent = `A Todo Pulmón Paraguay Respira · ${f.desde === f.hasta ? f.desde : f.desde + '–' + f.hasta}`;
 
     const vista = $('fVista').value;
@@ -132,6 +134,19 @@
       const b = L.latLngBounds(sel.map(r => [r.lat, r.lon]));
       map.fitBounds(b.pad(0.1), { maxZoom: 11 });
     }
+  }
+
+  function pintarSinUbi(lista) {
+    const arb = lista.reduce((a, r) => a + r.arboles, 0);
+    $('sinUbi').hidden = !lista.length;
+    $('badgeSinUbi').hidden = !lista.length;
+    if (!lista.length) return;
+    const txt = `${fmt(lista.length)} ${lista.length === 1 ? 'registro' : 'registros'} sin ubicación · ${fmt(arb)} árboles`;
+    $('badgeSinUbi').textContent = `+ ${txt}`;
+    $('sinUbiResumen').textContent = `${txt}. Se cuentan en los totales y en el gráfico, pero no se dibujan porque no se sabe dónde se plantaron (por ejemplo, plantines donados por el vivero).`;
+    const orden = [...lista].sort((a, b) => b.arboles - a.arboles);
+    $('sinUbiLista').innerHTML = orden.map(r =>
+      `<li><span>${esc(r.actividad)} <small>${esc(r.anio ?? '')}${r.departamento ? ' · ' + esc(r.departamento) : ''}</small></span><span>${r.arboles ? fmt(r.arboles) : 's/d'}</span></li>`).join('');
   }
 
   function pintarDeptos() {
@@ -234,6 +249,10 @@
     opcionesDependientes(); actualizar(false);
     if (deptosGeo) map.fitBounds(capaDeptos.getBounds(), { padding: [10, 10] }); else map.setView([-23.4, -58.2], 6);
   });
+  $('badgeSinUbi').addEventListener('click', () => {
+    if (window.matchMedia('(max-width:820px)').matches && !$('panel').classList.contains('open')) $('btnPanel').click();
+    $('sinUbi').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('btnPanel').addEventListener('click', () => {
     const abierto = $('panel').classList.toggle('open');
     $('btnPanel').setAttribute('aria-expanded', abierto);
@@ -245,8 +264,8 @@
   // ---------- Carga ----------
   ponerBase('claro');
   Promise.all([
-    fetch('data/plantaciones.json').then(r => r.json()),
-    fetch('data/departamentos.json').then(r => r.json()).catch(() => null)
+    fetch('plantaciones.json').then(r => r.json()),
+    fetch('departamentos.json').then(r => r.json()).catch(() => null)
   ]).then(([pl, dg]) => {
     datos = pl.registros.map(a => Object.fromEntries(pl.campos.map((c, i) => [c, a[i]])));
     deptosGeo = dg;

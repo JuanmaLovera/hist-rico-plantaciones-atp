@@ -1,8 +1,8 @@
-"""Genera data/plantaciones.json a partir de la base consolidada de plantaciones de ATP.
+"""Genera plantaciones.json a partir de la base consolidada de plantaciones de ATP.
 
 Uso:
-    python scripts/actualizar_datos.py                 # descarga el CSV publicado (CSV_URL)
-    python scripts/actualizar_datos.py archivo.csv     # usa un CSV local
+    python actualizar_datos.py                 # descarga el CSV publicado (CSV_URL)
+    python actualizar_datos.py archivo.csv     # usa un CSV local
 
 Privacidad: el archivo de salida NO incluye nombres de beneficiarios, fuentes internas
 ni observaciones. Las coordenadas exactas se redondean a 3 decimales (unos 100 m).
@@ -19,19 +19,20 @@ CSV_URL = os.environ.get(
     "CSV_URL",
     "https://docs.google.com/spreadsheets/d/e/2PACX-1vR7kHC-Y8mbAuePLyIFc9NOHtHwPrMnLp8zYtkru_wV8YUpQ2L7zTOhfT3Gv8TuDKJ8ipe6O3qqQSnC/pub?gid=555240624&single=true&output=csv",
 )
-SALIDA = os.path.join(os.path.dirname(__file__), "..", "data", "plantaciones.json")
+SALIDA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "plantaciones.json")
 
-CATEGORIAS = {
-    "Campaña A Todo Pulmón": "campana",
-    "Paraguay Planta": "planta",
-    "Apoyo a comunidades indígenas": "indigena",
+# Categorías del mapa = columna "Area" de la planilla.
+AREAS = {
+    "proyectos": "proyectos",
+    "institucional": "institucional",
+    "paraguay planta": "planta",
+    "plantaciones coorporativas": "corporativas",
+    "plantaciones corporativas": "corporativas",
 }
 
-
 def categoria(actividad, area):
-    if actividad in CATEGORIAS:
-        return CATEGORIAS[actividad]
-    return "coop" if area.strip() == "Proyectos" else "empresas"
+    """La categoría del mapa es la columna Area de la planilla."""
+    return AREAS.get(area.strip().lower(), "proyectos")
 
 
 def entero(v):
@@ -46,7 +47,7 @@ def entero(v):
 
 
 def decimal(v):
-    v = (v or "").strip().replace(",", ".")
+    v = (v or "").strip().strip(",;").replace(",", ".")
     try:
         return float(v)
     except ValueError:
@@ -69,14 +70,16 @@ def main():
     for f in filas:
         lon, lat = decimal(f.get("Coord_X")), decimal(f.get("Coord_Y"))
         if lon is None or lat is None or not (-63 < lon < -40 and -35 < lat < -15):
+            # Sin ubicación conocida (p. ej. donaciones del vivero): se cuenta en los totales
+            # y se lista aparte, pero no se dibuja en el mapa.
+            lon = lat = None
             omitidos += 1
-            continue
         exacta = limpio(f.get("Precision_ubicacion")).lower().startswith("exact")
         nd = 3 if exacta else 4
         anio = f.get("Ano_plan", "").strip()
         ha = decimal(f.get("Superficie_ha"))
         registros.append([
-            round(lat, nd), round(lon, nd),
+            round(lat, nd) if lat is not None else None, round(lon, nd) if lon is not None else None,
             limpio(f.get("Actividad")) or "Sin dato",
             categoria(limpio(f.get("Actividad")), f.get("Area", "")),
             int(anio) if anio.isdigit() else None,
@@ -92,10 +95,9 @@ def main():
                    "comunidad", "especies", "sistema", "arboles", "ha", "exacta", "estimada"],
         "registros": registros,
     }
-    os.makedirs(os.path.dirname(SALIDA), exist_ok=True)
     with open(SALIDA, "w", encoding="utf-8") as fh:
         json.dump(salida, fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(registros)} registros escritos, {omitidos} sin coordenadas válidas")
+    print(f"{len(registros)} registros escritos ({omitidos} sin ubicación, listados aparte)")
 
 
 if __name__ == "__main__":
